@@ -15,7 +15,10 @@ mkdir -p /var/log/nginx
 
 LOG_LOCAL_RETENTION_DAYS="${LOG_LOCAL_RETENTION_DAYS:-7}"
 if [ -f /etc/logrotate.d/nginx ]; then
-  sed -i "s/^    rotate .*/    rotate ${LOG_LOCAL_RETENTION_DAYS}/" /etc/logrotate.d/nginx
+  # Bind-mounted file: sed -i renames a temp file over the mount and fails with EBUSY.
+  sed "s/^    rotate .*/    rotate ${LOG_LOCAL_RETENTION_DAYS}/" /etc/logrotate.d/nginx > /tmp/nginx.logrotate
+  cat /tmp/nginx.logrotate > /etc/logrotate.d/nginx
+  rm -f /tmp/nginx.logrotate
 fi
 
 # Set correct permissions and ownership for all nginx-related directories and files
