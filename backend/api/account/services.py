@@ -12,6 +12,7 @@ from extensions.smtp import SMTPMailer
 from models.users import Users
 from utils.custom_exception import (
     AuthenticationException,
+    ConflictException,
     ServerException,
     SMTPNotConfiguredException,
 )
@@ -49,7 +50,7 @@ async def update_user_profile(
             )
         )
         if result.scalar_one_or_none():
-            raise ValueError("Email already exists")
+            raise ConflictException("Email already exists")
 
         # Defer email change until verification completes.
         user.pending_email = new_email

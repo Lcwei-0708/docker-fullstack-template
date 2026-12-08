@@ -481,7 +481,8 @@
         },
         "messages": {
           "success": "Password changed successfully",
-          "incorrect": "Current password is incorrect"
+          "incorrect": "Current password is incorrect",
+          "userNotFound": "User not found"
         }
       },
       "messages": {
@@ -557,6 +558,8 @@
         "createUser": {
           "success": "User created successfully",
           "emailAlreadyExists": "Email already exists",
+          "roleNotFound": "Role not found",
+          "userNotFound": "User not found",
           "levelTooHigh": "Cannot assign a role with a higher level than your own"
         },
         "updateUser": {

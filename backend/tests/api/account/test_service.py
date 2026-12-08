@@ -12,6 +12,7 @@ from extensions.smtp import SMTPMailer
 from models.users import Users
 from utils.custom_exception import (
     AuthenticationException,
+    ConflictException,
     ServerException,
     SMTPNotConfiguredException,
 )
@@ -127,7 +128,7 @@ class TestUpdateUserProfile:
         # Try to update test_user with another_user's email
         update_data = UserUpdate(email="another@example.com")
 
-        with pytest.raises(ValueError, match="Email already exists"):
+        with pytest.raises(ConflictException, match="Email already exists"):
             await update_user_profile(test_db_session, test_user.id, update_data)
 
     @pytest.mark.asyncio

@@ -1,13 +1,9 @@
-import logging
-
 from fastapi import APIRouter, HTTPException, Request
 
 from utils.response import APIResponse, parse_responses
 
 from .schema import ClearBlockedIPsResponse, IPDebugResponse
 from .services import clear_blocked_ips, get_ip_debug_info
-
-logger = logging.getLogger("debug")
 
 router = APIRouter(tags=["Debug"])
 
@@ -19,7 +15,6 @@ router = APIRouter(tags=["Debug"])
     responses=parse_responses(
         {
             200: ("IP detection successful", IPDebugResponse),
-            400: ("Invalid IP address", None),
             429: ("Too Many Requests", None),
             500: ("Internal Server Error", None),
         }

@@ -31,6 +31,7 @@ router = APIRouter(tags=["Users"])
 @router.get(
     "",
     response_model=APIResponse[UserPagination],
+    response_model_exclude_none=True,
     summary="Get all users",
     responses=parse_responses(
         {200: ("Successfully retrieved users", UserPagination)}, common_responses
@@ -78,7 +79,14 @@ async def get_users(
     response_model=APIResponse[UserResponse],
     response_model_exclude_none=True,
     summary="Create new user",
-    responses=parse_responses({200: ("User created successfully", UserResponse)}, common_responses),
+    responses=parse_responses(
+        {
+            200: ("User created successfully", UserResponse),
+            404: ("Role not found", None),
+            409: ("Email already exists", None),
+        },
+        common_responses,
+    ),
 )
 @require_permission([Permission.MANAGE_USERS])
 async def create_user_api(
@@ -93,9 +101,11 @@ async def create_user_api(
         return APIResponse(code=200, message="User created successfully", data=user)
     except AuthorizationException as e:
         raise HTTPException(status_code=403, detail=e.message)
-    except Exception as e:
-        if "Email already exists" in str(e):
-            raise HTTPException(status_code=409, detail="Email already exists")
+    except NotFoundException as e:
+        raise HTTPException(status_code=404, detail=e.message)
+    except ConflictException:
+        raise HTTPException(status_code=409, detail="Email already exists")
+    except Exception:
         raise HTTPException(status_code=500)
 
 
@@ -194,10 +204,13 @@ async def delete_users_api(
 
 @router.post(
     "/{user_id}/reset-password",
-    response_model=APIResponse[dict],
+    response_model=APIResponse[None],
     response_model_exclude_none=True,
     summary="Reset user password",
-    responses=parse_responses({200: ("Password reset successfully", dict)}, common_responses),
+    responses=parse_responses(
+        {200: ("Password reset successfully and all devices logged out", None)},
+        common_responses,
+    ),
 )
 @require_permission([Permission.MANAGE_USERS])
 async def reset_user_password_api(

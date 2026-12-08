@@ -141,7 +141,7 @@ export function ChangePasswordForm({ onSuccess, onClose, onSubmittingChange }) {
               type: "manual",
               message: t("pages.profile.security.fields.currentPassword.validation.incorrect"),
             });
-          } else {
+          } else if (result.status !== 404) {
             toast.error(errorMessage || t("pages.profile.security.messages.incorrect"));
           }
         }
