@@ -126,7 +126,7 @@ async def update_role_api(
 
 @router.delete(
     "/{role_id}",
-    response_model=APIResponse[dict],
+    response_model=APIResponse[None],
     response_model_exclude_none=True,
     summary="Delete role",
     responses=parse_responses(

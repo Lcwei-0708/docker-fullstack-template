@@ -47,6 +47,8 @@ class TestUsersController:
             assert "data" in data
             assert "users" in data["data"]
             assert len(data["data"]["users"]) == 1
+            assert data["data"]["users"][0]["role"] == "admin"
+            assert "role_level" not in data["data"]["users"][0]
 
     @pytest.mark.asyncio
     async def test_get_users_unauthorized(self, client: AsyncClient):
@@ -131,7 +133,7 @@ class TestUsersController:
         }
 
         with patch("api.users.controller.create_user") as mock_create_user:
-            mock_create_user.side_effect = Exception("Email already exists")
+            mock_create_user.side_effect = ConflictException("Email already exists")
 
             response = await client.post(
                 "/api/users",
@@ -143,6 +145,33 @@ class TestUsersController:
             data = response.json()
             assert data["code"] == 409
             assert data["message"] == "Email already exists"
+
+    @pytest.mark.asyncio
+    async def test_create_user_role_not_found(self, client: AsyncClient, users_auth_headers: dict):
+        """Test user creation when the role does not exist"""
+        user_data = {
+            "first_name": "John",
+            "last_name": "Doe",
+            "email": "john.doe@example.com",
+            "phone": "+1234567890",
+            "password": "TestPassword123!",
+            "status": True,
+            "role": "missing-role",
+        }
+
+        with patch("api.users.controller.create_user") as mock_create_user:
+            mock_create_user.side_effect = NotFoundException("Role 'missing-role' not found")
+
+            response = await client.post(
+                "/api/users",
+                json=user_data,
+                headers={"Authorization": users_auth_headers["Authorization"]},
+            )
+
+            assert response.status_code == 404
+            data = response.json()
+            assert data["code"] == 404
+            assert data["message"] == "Role 'missing-role' not found"
 
     @pytest.mark.asyncio
     async def test_create_user_server_error(self, client: AsyncClient, users_auth_headers: dict):

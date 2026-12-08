@@ -5,7 +5,11 @@ from core.dependencies import get_db
 from core.redis import get_redis
 from core.security import verify_token
 from extensions.smtp import SMTPMailer, get_mailer
-from utils.custom_exception import AuthenticationException, NotFoundException
+from utils.custom_exception import (
+    AuthenticationException,
+    ConflictException,
+    NotFoundException,
+)
 from utils.response import APIResponse, common_responses, make_error_examples, parse_responses
 
 from .schema import PasswordChange, UserProfile, UserUpdate
@@ -66,6 +70,8 @@ async def get_user_profile_api(
         {
             200: ("User profile updated successfully", UserProfile),
             202: ("Email verification required", UserProfile),
+            404: ("User not found", None),
+            409: ("Email already exists", None),
         },
         common_responses,
     ),
@@ -99,7 +105,7 @@ async def update_user_profile_api(
         return APIResponse(code=200, message="User profile updated successfully", data=user_data)
     except NotFoundException:
         raise HTTPException(status_code=404, detail="User not found")
-    except ValueError:
+    except ConflictException:
         raise HTTPException(status_code=409, detail="Email already exists")
     except Exception:
         raise HTTPException(status_code=500)
@@ -113,6 +119,7 @@ async def update_user_profile_api(
     responses=parse_responses(
         {
             200: ("Password changed successfully", None),
+            404: ("User not found", None),
             401: (
                 "Unauthorized",
                 None,
@@ -148,10 +155,13 @@ async def change_user_password_api(
             current_session_id=current_session_id,
         )
 
-        if success:
-            return APIResponse(code=200, message="Password changed successfully")
+        if not success:
+            raise NotFoundException("User not found")
 
+        return APIResponse(code=200, message="Password changed successfully")
     except AuthenticationException:
         raise HTTPException(status_code=401, detail="Current password is incorrect")
+    except NotFoundException:
+        raise HTTPException(status_code=404, detail="User not found")
     except Exception:
         raise HTTPException(status_code=500)

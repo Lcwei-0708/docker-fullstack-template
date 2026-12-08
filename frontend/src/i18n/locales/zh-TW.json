@@ -472,7 +472,8 @@
         },
         "messages": {
           "success": "密碼變更成功",
-          "incorrect": "目前密碼不正確"
+          "incorrect": "目前密碼不正確",
+          "userNotFound": "使用者不存在"
         }
       },
       "messages": {
@@ -560,6 +561,8 @@
         "createUser": {
           "success": "使用者建立成功",
           "emailAlreadyExists": "此電子信箱已被使用",
+          "roleNotFound": "角色不存在",
+          "userNotFound": "使用者不存在",
           "levelTooHigh": "無法指派高於自己等級的角色"
         },
         "resetUserPassword": {

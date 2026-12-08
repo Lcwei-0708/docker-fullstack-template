@@ -43,6 +43,7 @@ export const accountService = {
       messageMap: {
         success: i18n.t("pages.profile.security.messages.success"),
         incorrect: i18n.t("pages.profile.security.messages.incorrect"),
+        404: i18n.t("pages.profile.security.messages.userNotFound", "User not found"),
         ...config.messageMap,
       },
       ...config,

@@ -4,6 +4,7 @@ import pytest
 from httpx import AsyncClient
 
 from models.users import Users
+from utils.custom_exception import ConflictException
 
 
 class TestGetUserProfileAPI:
@@ -205,10 +206,9 @@ class TestUpdateUserProfileAPI:
         self, client: AsyncClient, account_test_user: Users, account_auth_headers: dict
     ):
         """Test profile update with email that already exists"""
-        # Mock update_user_profile to raise ValueError
         with patch(
             "api.account.controller.update_user_profile",
-            side_effect=ValueError("Email already exists"),
+            side_effect=ConflictException("Email already exists"),
         ):
             update_data = {"email": "existing@example.com"}
 
@@ -352,6 +352,29 @@ class TestChangePasswordAPI:
             data = response.json()
             assert data["code"] == 200
             assert data["message"] == "Password changed successfully"
+
+    @pytest.mark.asyncio
+    async def test_change_password_user_not_found(
+        self, client: AsyncClient, account_auth_headers: dict
+    ):
+        """Test password change when the account no longer exists"""
+        password_data = {
+            "current_password": "AccountTestPassword123!",
+            "new_password": "NewPassword123!",
+            "logout_other_devices": False,
+        }
+
+        with patch("api.account.controller.change_password", return_value=False):
+            response = await client.put(
+                "/api/account/password",
+                json=password_data,
+                headers={"Authorization": account_auth_headers["Authorization"]},
+            )
+
+            assert response.status_code == 404
+            data = response.json()
+            assert data["code"] == 404
+            assert data["message"] == "User not found"
 
     @pytest.mark.asyncio
     async def test_change_password_wrong_current_password(

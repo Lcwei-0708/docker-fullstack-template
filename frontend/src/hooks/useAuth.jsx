@@ -537,7 +537,7 @@ export const useAuth = () => {
         const errorMessage =
           error.response?.data?.message || error.message || "Password change failed";
         setError(errorMessage);
-        return { success: false, error: errorMessage };
+        return { success: false, error: errorMessage, status: error.response?.status };
       }
     },
     [clearError, setError]

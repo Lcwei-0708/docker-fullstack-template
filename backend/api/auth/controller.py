@@ -1,4 +1,3 @@
-import logging
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -54,7 +53,6 @@ from .services import (
     verify_email,
 )
 
-logger = logging.getLogger("auth")
 router = APIRouter(tags=["Auth"])
 
 
@@ -248,7 +246,7 @@ async def logout_api(
 @router.post(
     "/token",
     response_model=APIResponse[TokenResponse],
-    response_model_exclude_unset=True,
+    response_model_exclude_none=True,
     summary="Refresh token",
     responses=parse_responses(
         {
