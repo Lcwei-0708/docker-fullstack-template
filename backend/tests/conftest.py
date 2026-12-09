@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlparse
 
 os.environ.setdefault("LOG_HTTP_BODY", "false")
 
@@ -34,6 +35,17 @@ mock_redis = AsyncMock()
 mock_redis.evalsha.return_value = 1000  # Indicates 1000ms remaining
 
 
+def _database_name(url: str) -> str:
+    return urlparse(url).path.lstrip("/").split("/")[0].split("?")[0]
+
+
+def _assert_safe_test_database() -> None:
+    test_name = _database_name(settings.DATABASE_URL_TEST)
+    service_name = _database_name(settings.DATABASE_URL)
+    if "test" not in test_name.lower() or not test_name or test_name == service_name:
+        raise RuntimeError("Refusing to create or drop tables outside the test database")
+
+
 @pytest_asyncio.fixture(scope="function")
 async def test_engine():
     """
@@ -52,6 +64,8 @@ async def test_engine():
             "autocommit": False,
         },
     )
+
+    _assert_safe_test_database()
 
     # Create all tables for testing
     async with engine.begin() as conn:

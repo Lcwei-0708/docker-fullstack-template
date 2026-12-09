@@ -76,14 +76,11 @@ class TestAuthSchema:
             "password": "",
         }
 
-        try:
-            user_register = UserRegister(**data)
-            assert user_register.first_name == ""
-            assert user_register.last_name == ""
-            assert user_register.phone == ""
-            assert user_register.password == ""
-        except ValidationError:
-            pass
+        with pytest.raises(ValidationError) as exc_info:
+            UserRegister(**data)
+
+        fields = {error["loc"][0] for error in exc_info.value.errors()}
+        assert {"first_name", "last_name", "phone", "password"} <= fields
 
     def test_user_login_valid(self):
         """Test valid user login data"""
@@ -244,11 +241,10 @@ class TestAuthSchema:
         """Test empty password"""
         data = {"new_password": ""}
 
-        try:
-            reset_password_request = ResetPasswordRequest(**data)
-            assert reset_password_request.new_password == ""
-        except ValidationError:
-            pass
+        with pytest.raises(ValidationError) as exc_info:
+            ResetPasswordRequest(**data)
+
+        assert any(error["loc"] == ("new_password",) for error in exc_info.value.errors())
 
     def test_token_validation_response_valid(self):
         """Test valid token validation response data"""

@@ -148,6 +148,9 @@ class TestAuthController:
             response = await client.post("/api/auth/register", json=register_data)
 
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_login_success(self, client: AsyncClient):
@@ -207,6 +210,9 @@ class TestAuthController:
             response = await client.post("/api/auth/login", json=login_data)
 
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_logout_success(self, client: AsyncClient):
@@ -286,6 +292,9 @@ class TestAuthController:
             try:
                 response = await client.post("/api/auth/logout", json=logout_data)
                 assert response.status_code == 500
+                body = response.json()
+                assert body["code"] == 500
+                assert body["message"] == "Internal Server Error"
             finally:
                 app.dependency_overrides.pop(verify_token, None)
 
@@ -400,6 +409,9 @@ class TestAuthController:
             )
 
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_csrf_token_success(self, client: AsyncClient):
@@ -854,6 +866,9 @@ class TestAuthController:
             mock_cooldown.side_effect = Exception("Redis error")
             response = await client.get("/api/auth/forgot-password/cooldown?email=test@example.com")
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_verify_email_success(self, client: AsyncClient):
@@ -1071,6 +1086,9 @@ class TestAuthController:
             mock_send.side_effect = Exception("Database error")
             response = await client.post("/api/auth/resend-verification", json=req_data)
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_get_email_verification_cooldown(self, client: AsyncClient):
@@ -1111,5 +1129,8 @@ class TestAuthController:
                 "/api/auth/resend-verification/cooldown?email=test@example.com"
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
         finally:
             app.dependency_overrides.pop(get_redis, None)

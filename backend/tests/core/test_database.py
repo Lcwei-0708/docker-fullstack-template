@@ -1,4 +1,8 @@
-from core.database import make_async_url
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from core.database import init_db, make_async_url
 
 
 class TestMakeAsyncUrl:
@@ -18,3 +22,22 @@ class TestMakeAsyncUrl:
         url = "mysql+aiomysql://user:pass@localhost/app"
         assert make_async_url(url) == url
         assert make_async_url("sqlite+aiosqlite:///tmp.db") == "sqlite+aiosqlite:///tmp.db"
+
+
+@pytest.mark.asyncio
+async def test_init_db_completes():
+    with patch("core.init_db.init_database", new_callable=AsyncMock) as init_database:
+        await init_db()
+
+    init_database.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_init_db_reraises_failures():
+    with patch(
+        "core.init_db.init_database",
+        new_callable=AsyncMock,
+        side_effect=RuntimeError("db down"),
+    ):
+        with pytest.raises(RuntimeError, match="db down"):
+            await init_db()

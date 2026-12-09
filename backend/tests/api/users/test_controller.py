@@ -55,6 +55,9 @@ class TestUsersController:
         """Test users access without authentication token"""
         response = await client.get("/api/users")
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_get_users_with_filters(self, client: AsyncClient, users_auth_headers: dict):
@@ -69,6 +72,9 @@ class TestUsersController:
             )
 
             assert response.status_code == 200
+            body = response.json()
+            assert body["code"] == 200
+            assert body["message"] == "Successfully retrieved users"
             mock_get_users.assert_called_once()
 
     @pytest.mark.asyncio
@@ -81,6 +87,9 @@ class TestUsersController:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_create_user_success(self, client: AsyncClient, users_auth_headers: dict):
@@ -195,6 +204,9 @@ class TestUsersController:
             )
 
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_update_user_success(self, client: AsyncClient, users_auth_headers: dict):
@@ -395,6 +407,9 @@ class TestUsersController:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_reset_password_success(self, client: AsyncClient, users_auth_headers: dict):
@@ -454,6 +469,9 @@ class TestUsersController:
             )
 
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
 
 class TestUsersControllerValidation:
@@ -478,6 +496,9 @@ class TestUsersControllerValidation:
         )
 
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_create_user_short_password(self, client: AsyncClient, users_auth_headers: dict):
@@ -498,6 +519,9 @@ class TestUsersControllerValidation:
         )
 
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_get_users_invalid_pagination(
@@ -510,6 +534,9 @@ class TestUsersControllerValidation:
         )
 
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_delete_users_empty_list(self, client: AsyncClient, users_auth_headers: dict):
@@ -524,3 +551,6 @@ class TestUsersControllerValidation:
         )
 
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"

@@ -53,6 +53,9 @@ class TestGetRolesAPI:
         """Test roles access without authentication token"""
         response = await client.get("/api/roles")
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_get_roles_server_error(self, client: AsyncClient, users_auth_headers: dict):
@@ -66,6 +69,9 @@ class TestGetRolesAPI:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
 
 class TestCreateRoleAPI:
@@ -149,6 +155,9 @@ class TestCreateRoleAPI:
         role_data = {"name": "test-role", "level": 10}
         response = await client.post("/api/roles", json=role_data)
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_create_role_server_error(self, client: AsyncClient, users_auth_headers: dict):
@@ -162,6 +171,9 @@ class TestCreateRoleAPI:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
 
 class TestUpdateRoleAPI:
@@ -265,6 +277,9 @@ class TestUpdateRoleAPI:
         role_data = {"name": "updated_role", "level": 10}
         response = await client.put(f"/api/roles/{role_id}", json=role_data)
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_update_role_server_error(self, client: AsyncClient, users_auth_headers: dict):
@@ -282,6 +297,9 @@ class TestUpdateRoleAPI:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
 
 class TestDeleteRoleAPI:
@@ -371,6 +389,9 @@ class TestDeleteRoleAPI:
         role_id = "role-123"
         response = await client.delete(f"/api/roles/{role_id}")
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_delete_role_server_error(self, client: AsyncClient, users_auth_headers: dict):
@@ -383,6 +404,9 @@ class TestDeleteRoleAPI:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
 
 class TestGetRoleAttributeMappingAPI:
@@ -483,6 +507,9 @@ class TestGetRoleAttributeMappingAPI:
         role_id = "role-123"
         response = await client.get(f"/api/roles/{role_id}/attributes")
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_get_role_attribute_mapping_server_error(
@@ -500,6 +527,9 @@ class TestGetRoleAttributeMappingAPI:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
 
 class TestUpdateRoleAttributeMappingAPI:
@@ -681,6 +711,9 @@ class TestUpdateRoleAttributeMappingAPI:
         attributes_data = {"attributes": {"attr-1": True}}
         response = await client.put(f"/api/roles/{role_id}/attributes", json=attributes_data)
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_update_role_attribute_mapping_server_error(
@@ -700,6 +733,9 @@ class TestUpdateRoleAttributeMappingAPI:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
 
 class TestGetUserPermissionsAPI:
@@ -738,6 +774,9 @@ class TestGetUserPermissionsAPI:
         """Test user permissions retrieval without authentication"""
         response = await client.get("/api/roles/permissions")
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_get_user_permissions_server_error(
@@ -753,3 +792,6 @@ class TestGetUserPermissionsAPI:
                 headers={"Authorization": users_auth_headers["Authorization"]},
             )
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"

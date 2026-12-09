@@ -41,6 +41,9 @@ class TestGetUserProfileAPI:
         """Test profile access without authentication token"""
         response = await client.get("/api/account/profile")
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_get_user_profile_invalid_token(self, client: AsyncClient):
@@ -49,6 +52,9 @@ class TestGetUserProfileAPI:
             "/api/account/profile", headers={"Authorization": "Bearer invalid_token"}
         )
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_get_user_profile_user_not_found(
@@ -83,6 +89,9 @@ class TestGetUserProfileAPI:
             )
 
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_get_user_profile_malformed_auth_header(self, client: AsyncClient):
@@ -92,6 +101,9 @@ class TestGetUserProfileAPI:
         for header in malformed_headers:
             response = await client.get("/api/account/profile", headers={"Authorization": header})
             assert response.status_code == 401
+            body = response.json()
+            assert body["code"] == 401
+            assert body["message"] == "Invalid or expired token"
 
 
 class TestUpdateUserProfileAPI:
@@ -172,6 +184,9 @@ class TestUpdateUserProfileAPI:
 
         response = await client.put("/api/account/profile", json=update_data)
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_update_user_profile_invalid_email(
@@ -186,6 +201,9 @@ class TestUpdateUserProfileAPI:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_update_user_profile_empty_fields(
@@ -200,6 +218,9 @@ class TestUpdateUserProfileAPI:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_update_user_profile_email_already_exists(
@@ -265,6 +286,9 @@ class TestUpdateUserProfileAPI:
             )
 
             assert response.status_code == 500
+            body = response.json()
+            assert body["code"] == 500
+            assert body["message"] == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_update_user_profile_malformed_json(
@@ -280,6 +304,9 @@ class TestUpdateUserProfileAPI:
             },
         )
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_update_profile_with_extra_fields(
@@ -409,6 +436,9 @@ class TestChangePasswordAPI:
 
         response = await client.put("/api/account/password", json=password_data)
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_change_password_weak_new_password(
@@ -427,6 +457,9 @@ class TestChangePasswordAPI:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_change_password_missing_fields(
@@ -441,6 +474,9 @@ class TestChangePasswordAPI:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
     @pytest.mark.asyncio
     async def test_change_password_same_password(
@@ -460,6 +496,9 @@ class TestChangePasswordAPI:
         )
         # Should succeed (business logic allows same password)
         assert response.status_code == 200
+        body = response.json()
+        assert body["code"] == 200
+        assert body["message"] == "Password changed successfully"
 
     @pytest.mark.asyncio
     async def test_change_password_with_logout_other_devices(
@@ -608,6 +647,9 @@ class TestControllerIntegration:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == 422
+        assert body["message"] == "Validation Error"
 
         # 2. Try valid profile update after error
         valid_data = {"first_name": "RecoveryTest"}
@@ -617,6 +659,9 @@ class TestControllerIntegration:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 200
+        body = response.json()
+        assert body["code"] == 200
+        assert body["message"] == "User profile updated successfully"
 
         # 3. Try wrong password change
         wrong_password_data = {
@@ -630,6 +675,9 @@ class TestControllerIntegration:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 401
+        body = response.json()
+        assert body["code"] == 401
+        assert body["message"] == "Current password is incorrect"
 
         # 4. Try correct password change after error
         correct_password_data = {
@@ -643,6 +691,9 @@ class TestControllerIntegration:
             headers={"Authorization": account_auth_headers["Authorization"]},
         )
         assert response.status_code == 200
+        body = response.json()
+        assert body["code"] == 200
+        assert body["message"] == "Password changed successfully"
 
 
 class TestControllerEdgeCases:
@@ -666,6 +717,9 @@ class TestControllerEdgeCases:
 
         # Should succeed with valid max-length data
         assert response.status_code == 200
+        body = response.json()
+        assert body["code"] == 200
+        assert body["message"] == "User profile updated successfully"
 
     @pytest.mark.asyncio
     async def test_unicode_handling(self, client: AsyncClient, account_auth_headers: dict):
@@ -724,3 +778,6 @@ class TestControllerEdgeCases:
                 },
             )
             assert response.status_code == 422
+            body = response.json()
+            assert body["code"] == 422
+            assert body["message"] == "Validation Error"
