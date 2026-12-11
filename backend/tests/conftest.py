@@ -3,7 +3,10 @@ import os
 os.environ.setdefault("LOG_HTTP_BODY", "false")
 
 import asyncio
+import importlib.util
+import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -30,6 +33,14 @@ from models.roles import Roles
 from models.user_sessions import UserSessions
 from models.users import Users
 
+_db_safety_spec = importlib.util.spec_from_file_location(
+    "db_safety", Path(__file__).resolve().with_name("db_safety.py")
+)
+_db_safety = importlib.util.module_from_spec(_db_safety_spec)
+sys.modules["db_safety"] = _db_safety
+_db_safety_spec.loader.exec_module(_db_safety)
+assert_safe_test_database = _db_safety.assert_safe_test_database
+
 mock_redis = AsyncMock()
 mock_redis.evalsha.return_value = 1000  # Indicates 1000ms remaining
 
@@ -52,6 +63,8 @@ async def test_engine():
             "autocommit": False,
         },
     )
+
+    assert_safe_test_database()
 
     # Create all tables for testing
     async with engine.begin() as conn:

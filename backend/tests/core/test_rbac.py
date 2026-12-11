@@ -121,6 +121,7 @@ class TestRequirePermission:
         with pytest.raises(HTTPException) as exc:
             await protected(token={"sub": "u1"})
         assert exc.value.status_code == 500
+        assert exc.value.detail == "Internal Server Error"
 
     @pytest.mark.asyncio
     async def test_super_admin_bypasses(self, test_db_session: AsyncSession, test_user: Users):

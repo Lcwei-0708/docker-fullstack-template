@@ -100,6 +100,7 @@ class TestGetToken:
         with pytest.raises(HTTPException) as exc:
             await get_token(credentials=None)
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_get_token_returns_credentials(self):
@@ -160,6 +161,7 @@ class TestVerifyToken:
         with pytest.raises(HTTPException) as exc:
             await verify_token(token=token, redis_client=AsyncMock(), db=test_db_session)
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_verify_token_disabled_account(
@@ -173,12 +175,14 @@ class TestVerifyToken:
         with pytest.raises(HTTPException) as exc:
             await verify_token(token=token, redis_client=redis_client, db=test_db_session)
         assert exc.value.status_code == 403
+        assert exc.value.detail == "Account is disabled"
 
     @pytest.mark.asyncio
     async def test_verify_token_invalid_jwt(self, test_db_session: AsyncSession):
         with pytest.raises(HTTPException) as exc:
             await verify_token(token="not-a-jwt", redis_client=AsyncMock(), db=test_db_session)
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
 
 class TestVerifyPasswordResetToken:
@@ -196,6 +200,7 @@ class TestVerifyPasswordResetToken:
         with pytest.raises(HTTPException) as exc:
             await verify_password_reset_token(token=token)
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_missing_force_change_password(self):
@@ -212,6 +217,7 @@ class TestVerifyPasswordResetToken:
         with pytest.raises(HTTPException) as exc:
             await verify_password_reset_token(token=token)
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_expired_payload(self):
@@ -228,6 +234,7 @@ class TestVerifyPasswordResetToken:
             with pytest.raises(HTTPException) as exc:
                 await verify_password_reset_token(token="tok")
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_missing_payload_fields(self):
@@ -242,12 +249,14 @@ class TestVerifyPasswordResetToken:
             with pytest.raises(HTTPException) as exc:
                 await verify_password_reset_token(token="tok")
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_invalid_jwt(self):
         with pytest.raises(HTTPException) as exc:
             await verify_password_reset_token(token="bad")
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
 
 class TestVerifyEmailVerificationToken:
@@ -264,6 +273,7 @@ class TestVerifyEmailVerificationToken:
         with pytest.raises(HTTPException) as exc:
             await verify_email_verification_token(token=token)
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_invalid_verification_type(self):
@@ -280,6 +290,7 @@ class TestVerifyEmailVerificationToken:
             with pytest.raises(HTTPException) as exc:
                 await verify_email_verification_token(token="tok")
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_expired_payload(self):
@@ -296,6 +307,7 @@ class TestVerifyEmailVerificationToken:
             with pytest.raises(HTTPException) as exc:
                 await verify_email_verification_token(token="tok")
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_missing_payload_fields(self):
@@ -310,12 +322,14 @@ class TestVerifyEmailVerificationToken:
             with pytest.raises(HTTPException) as exc:
                 await verify_email_verification_token(token="tok")
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
     @pytest.mark.asyncio
     async def test_invalid_jwt(self):
         with pytest.raises(HTTPException) as exc:
             await verify_email_verification_token(token="bad")
         assert exc.value.status_code == 401
+        assert exc.value.detail == "Invalid or expired token"
 
 
 class TestSessionHelpers:

@@ -335,11 +335,14 @@ class TestUserUpdate:
         errors = exc_info.value.errors()
         assert any("email" in str(error) for error in errors)
 
-    def test_user_update_short_password(self):
-        """Test UserUpdate with password too short (if password field exists)"""
-        # Note: UserUpdate doesn't have password field, this is just for demonstration
-        # of how validation would work if it had one
-        pass
+    def test_user_update_has_no_password_field(self):
+        """UserUpdate does not accept a password; password changes use another schema."""
+        assert "password" not in UserUpdate.model_fields
+
+        user = UserUpdate.model_validate({"password": "123", "first_name": "Ann"})
+
+        assert user.first_name == "Ann"
+        assert "password" not in user.model_fields_set
 
 
 class TestUserDelete:
