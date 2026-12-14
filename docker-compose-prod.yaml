@@ -23,20 +23,15 @@ services:
       # Port settings
       - FRONTEND_PORT=${FRONTEND_PORT}
       - BACKEND_PORT=${BACKEND_PORT}
-      - PMA_PORT=${PMA_PORT}
+      - TABULARIS_WEB_PORT=${TABULARIS_WEB_PORT}
       - GRAFANA_PORT=${GRAFANA_PORT}
-      - REDIS_INSIGHT_PORT=${REDIS_INSIGHT_PORT}
-      # Redis Insight authentication
-      - REDIS_INSIGHT_USER=${REDIS_INSIGHT_USER}
-      - REDIS_INSIGHT_PASSWORD=${REDIS_INSIGHT_PASSWORD}
       - LOG_LOCAL_RETENTION_DAYS=${LOG_LOCAL_RETENTION_DAYS:-7}
     entrypoint: ["/docker-entrypoint.sh"]
     ports:
       - "${FRONTEND_PORT}:${FRONTEND_PORT}"
       - "${BACKEND_PORT}:${BACKEND_PORT}"
-      - "${PMA_PORT}:${PMA_PORT}"
+      - "${TABULARIS_WEB_PORT}:${TABULARIS_WEB_PORT}"
       - "${GRAFANA_PORT}:${GRAFANA_PORT}"
-      - "${REDIS_INSIGHT_PORT}:${REDIS_INSIGHT_PORT}"
     depends_on:
       frontend:
         condition: service_healthy
@@ -179,18 +174,26 @@ services:
       timeout: 5s
       retries: 5
 
-  phpmyadmin:
-    image: phpmyadmin:latest
+  tabularis:
+    build:
+      context: ./tabularis
     environment:
       - TZ=${TIMEZONE}
-      - PMA_HOST=mariadb
-      - PMA_USER=root
-      - PMA_PASSWORD=${DB_ROOT_PASSWORD}
-      - PMA_AUTO_LOGIN=false
+      - SSL_ENABLE=${SSL_ENABLE}
+      - HOSTNAME=${HOSTNAME}
+      - TABULARIS_WEB_PORT=${TABULARIS_WEB_PORT}
+      - TABULARIS_AUTH=password
+      - TABULARIS_WEB_PASSWORD=${TABULARIS_WEB_PASSWORD}
+      - TABULARIS_SECRET_KEY=${TABULARIS_SECRET_KEY}
+      - DB_DATABASE=${DB_DATABASE}
+      - DB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
     volumes:
-      - ./phpmyadmin/config.user.inc.php:/etc/phpmyadmin/config.user.inc.php
+      - tabularis-data:/data
     depends_on:
       mariadb:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     networks:
       - backend-network
@@ -215,30 +218,6 @@ services:
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a ${REDIS_PASSWORD} ping | grep -q PONG"]
-      start_period: 30s
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  redis-insight:
-    image: redis/redisinsight:2.70.1
-    environment:
-      - TZ=${TIMEZONE}
-      - RI_REDIS_HOST=redis
-      - RI_REDIS_PORT=6379
-      - RI_REDIS_ALIAS=${PROJECT_NAME}
-      - RI_REDIS_USERNAME=default
-      - RI_REDIS_PASSWORD=${REDIS_PASSWORD}
-    volumes:
-      - redis-insight-data:/data
-    depends_on:
-      redis:
-        condition: service_healthy
-    networks:
-      - backend-network
-    restart: always
-    healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:5540 || exit 1"]
       start_period: 30s
       interval: 10s
       timeout: 5s
@@ -366,7 +345,7 @@ services:
 volumes:
   db-data:
   redis-data:
-  redis-insight-data:
+  tabularis-data:
   alloy-data:
   prometheus-data:
   tempo-data:
