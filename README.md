@@ -14,7 +14,7 @@ This project is a ready-to-use fullstack template that leverages Docker Compose 
 - ⚛️ **Frontend**: Built with React, offering a fast and modern user interface.
 - 🚀 **Backend**: Powered by FastAPI, with dependency management via uv (`pyproject.toml` + `uv.lock`).
 - 🛢️ **Database**: Uses MariaDB for reliable and high-performance data storage.
-- 🗄️ **Database Management**: phpMyAdmin provides an intuitive web-based interface for managing MariaDB databases.
+- 🗄️ **Database Management**: Tabularis provides a web-based workspace for MariaDB and Redis, with both connections created on start.
 - 🔀 **Reverse Proxy**: Nginx serves as a reverse proxy, efficiently routing traffic to the appropriate services.
 - 📊 **Log Management**: Grafana provides log visualization and monitoring dashboards.
 - 🐳 **Dockerized**: All services are containerized with Docker Compose for easy deployment.
