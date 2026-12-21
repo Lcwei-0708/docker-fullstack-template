@@ -7,35 +7,65 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from core.config import settings
 
 
+def parse_cors_origins(raw: str | None) -> list[str]:
+    """Parse CORS origins from a comma-separated env value."""
+    if not raw:
+        return []
+
+    origins: list[str] = []
+    for item in raw.split(","):
+        value = item.strip().strip("\"'")
+        if not value:
+            continue
+        if "://" not in value:
+            for expanded in (f"http://{value}", f"https://{value}"):
+                if expanded not in origins:
+                    origins.append(expanded)
+            continue
+        normalized = value.rstrip("/")
+        if normalized not in origins:
+            origins.append(normalized)
+    return origins
+
+
+def default_cors_hosts() -> list[str]:
+    """Build default host:port pairs from HOSTNAME, with local aliases in DEV."""
+    hosts = [
+        f"{settings.HOSTNAME}:{settings.FRONTEND_PORT}",
+        f"{settings.HOSTNAME}:{settings.BACKEND_PORT}",
+    ]
+    if settings.DEBUG_MODE:
+        hosts.extend(
+            [
+                f"localhost:{settings.FRONTEND_PORT}",
+                f"127.0.0.1:{settings.FRONTEND_PORT}",
+                f"localhost:{settings.BACKEND_PORT}",
+                f"127.0.0.1:{settings.BACKEND_PORT}",
+            ]
+        )
+    return list(dict.fromkeys(hosts))
+
+
+def build_cors_origins() -> list[str]:
+    """Combine default HOSTNAME origins with extra CORS_ORIGINS from env."""
+    origins: list[str] = []
+    for host in default_cors_hosts():
+        origins.extend([f"http://{host}", f"https://{host}"])
+    for origin in parse_cors_origins(settings.CORS_ORIGINS):
+        if origin not in origins:
+            origins.append(origin)
+    return origins
+
+
 class CORSMiddleware(BaseHTTPMiddleware):
     def __init__(self, app):
         super().__init__(app)
 
-        self.allowed_hosts = [
-            f"{settings.HOSTNAME}:{settings.BACKEND_PORT}",
-            f"localhost:{settings.BACKEND_PORT}",
-            f"127.0.0.1:{settings.BACKEND_PORT}",
-            f"{settings.HOSTNAME}:{settings.FRONTEND_PORT}",
-            f"localhost:{settings.FRONTEND_PORT}",
-            f"127.0.0.1:{settings.FRONTEND_PORT}",
-        ]
-
         self.allowed_methods = "GET, POST, PUT, DELETE, PATCH, OPTIONS, HEAD"
-
-        self.generate_cors_origins()
-
+        self.cors_origins = build_cors_origins()
         self.whitelist_paths = [
             # Add whitelist paths here (e.g. "/api/example/")
         ]
-
-    def generate_cors_origins(self):
-        """Generate HTTP and HTTPS versions of the sources"""
-        self.cors_origins = []
-        for host in self.allowed_hosts:
-            if host == "*":
-                self.cors_origins.append("*")
-                continue
-            self.cors_origins.extend([f"http://{host}", f"https://{host}"])
 
     def is_whitelist_path(self, path: str) -> bool:
         """Check if path is in whitelist"""
@@ -65,9 +95,6 @@ class CORSMiddleware(BaseHTTPMiddleware):
         normalized_origin = self._normalize_origin(origin)
 
         for allowed in self.cors_origins:
-            if allowed == "*":
-                continue
-
             try:
                 normalized_allowed = self._normalize_origin(allowed)
                 if normalized_origin == normalized_allowed:
@@ -75,7 +102,7 @@ class CORSMiddleware(BaseHTTPMiddleware):
             except Exception:
                 pass
 
-        return origin.lower() in [a.lower() for a in self.cors_origins if a != "*"]
+        return origin.lower() in [a.lower() for a in self.cors_origins]
 
     def get_allowed_headers(self, request: Request) -> str:
         """Get allowed headers string for CORS response"""
@@ -97,35 +124,11 @@ class CORSMiddleware(BaseHTTPMiddleware):
         allowed_headers = sorted(list(set(allowed_headers)))
         return ", ".join(allowed_headers)
 
-    def _request_hostname(self, request: Request) -> str | None:
-        """Hostname the browser actually called (nginx Host / X-Forwarded-Host)."""
-        raw = request.headers.get("x-forwarded-host") or request.headers.get("host")
-        if not raw:
-            return None
-        host = raw.split(",")[0].strip()
-        if host.startswith("[") and "]" in host:
-            return host[1 : host.index("]")].lower()
-        return host.split(":")[0].strip().lower() or None
-
-    def _is_same_host_origin(self, origin: str, request: Request) -> bool:
-        """Allow frontend/API split on the same host (LAN IP vs localhost in .env)."""
-        try:
-            origin_host = urlparse(origin).hostname
-        except Exception:
-            return False
-        request_host = self._request_hostname(request)
-        if not origin_host or not request_host:
-            return False
-        return origin_host.lower() == request_host
-
-    def _should_allow_origin(self, origin: str, is_whitelisted: bool, request: Request) -> bool:
+    def _should_allow_origin(self, origin: str, is_whitelisted: bool) -> bool:
         """Check if origin should be allowed"""
         if is_whitelisted:
             return bool(origin)
-        return bool(
-            origin
-            and (self.is_allowed_origin(origin) or self._is_same_host_origin(origin, request))
-        )
+        return bool(origin and self.is_allowed_origin(origin))
 
     def _set_cors_origin_headers(self, headers: dict, origin: str):
         """Set CORS origin and credentials headers"""
@@ -135,7 +138,7 @@ class CORSMiddleware(BaseHTTPMiddleware):
 
     def handle_preflight(self, request: Request, origin: str, is_whitelisted: bool) -> JSONResponse:
         """Handle OPTIONS preflight requests"""
-        if not self._should_allow_origin(origin, is_whitelisted, request):
+        if not self._should_allow_origin(origin, is_whitelisted):
             return JSONResponse(status_code=200, content={})
 
         allowed_headers_str = self.get_allowed_headers(request)
@@ -150,11 +153,11 @@ class CORSMiddleware(BaseHTTPMiddleware):
         self._set_cors_origin_headers(headers, origin)
         return JSONResponse(status_code=200, content={}, headers=headers)
 
-    def add_cors_headers(self, response, origin: str, is_whitelisted: bool, request: Request):
+    def add_cors_headers(self, response, origin: str, is_whitelisted: bool):
         """Add CORS headers to response"""
         response.headers["Vary"] = "Origin"
 
-        if not self._should_allow_origin(origin, is_whitelisted, request):
+        if not self._should_allow_origin(origin, is_whitelisted):
             return
 
         self._set_cors_origin_headers(response.headers, origin)
@@ -174,7 +177,7 @@ class CORSMiddleware(BaseHTTPMiddleware):
             return self.handle_preflight(request, origin, is_whitelisted)
 
         response = await call_next(request)
-        self.add_cors_headers(response, origin, is_whitelisted, request)
+        self.add_cors_headers(response, origin, is_whitelisted)
         return response
 
 
