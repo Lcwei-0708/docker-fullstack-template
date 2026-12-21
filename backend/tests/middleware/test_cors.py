@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
 from core.config import settings
-from middleware.cors import CORSMiddleware
+from middleware.cors import CORSMiddleware, build_cors_origins, parse_cors_origins
 
 
 def _request(path="/api/users", method="GET", headers=None):
@@ -35,7 +35,7 @@ async def _ok(request):
 
 
 def _allowed_origin():
-    return f"http://localhost:{settings.FRONTEND_PORT}"
+    return f"http://{settings.HOSTNAME}:{settings.FRONTEND_PORT}"
 
 
 @pytest.mark.asyncio
@@ -64,14 +64,14 @@ async def test_preflight_rejects_unknown_origin():
 
 
 @pytest.mark.asyncio
-async def test_same_host_origin_is_allowed():
+async def test_same_host_origin_is_rejected_without_env():
     request = _request(
         headers={"origin": "http://192.0.2.20", "host": "192.0.2.20"},
     )
 
     response = await _middleware().dispatch(request, _ok)
 
-    assert response.headers["access-control-allow-origin"] == "http://192.0.2.20"
+    assert "access-control-allow-origin" not in response.headers
 
 
 @pytest.mark.asyncio
@@ -93,31 +93,20 @@ async def test_missing_origin_does_not_set_allow_origin():
     assert "access-control-allow-origin" not in response.headers
 
 
-def test_wildcard_host_and_exact_whitelist_path():
+def test_exact_whitelist_path():
     middleware = _middleware()
-    middleware.allowed_hosts = ["*"]
-    middleware.generate_cors_origins()
     middleware.whitelist_paths = ["/exact"]
 
-    assert "*" in middleware.cors_origins
     assert middleware.is_whitelist_path("/exact") is True
     assert middleware.is_whitelist_path("/other") is False
 
 
-def test_ipv6_forwarded_host_matches_origin():
-    middleware = _middleware()
-    request = _request(headers={"x-forwarded-host": "[2001:db8::1]:443"})
-
-    assert middleware._request_hostname(request) == "2001:db8::1"
-    assert middleware._is_same_host_origin("http://[2001:db8::1]", request) is True
-
-
-def test_allowed_origin_handles_empty_wildcard_and_bad_entry():
+def test_allowed_origin_handles_empty_and_bad_entry():
     middleware = _middleware()
     assert middleware.is_allowed_origin("") is False
 
     origin = _allowed_origin()
-    middleware.cors_origins = ["*", origin]
+    middleware.cors_origins = [origin]
     state = {"calls": 0}
 
     def flaky(value):
@@ -134,4 +123,56 @@ def test_normalize_origin_falls_back_when_parsing_fails():
     middleware = _middleware()
     with patch("middleware.cors.urlparse", side_effect=ValueError("bad")):
         assert middleware._normalize_origin("HTTP://Example.test") == "http://example.test"
-        assert middleware._is_same_host_origin("http://example.test", _request()) is False
+
+
+def test_parse_cors_origins_accepts_urls_and_hosts():
+    assert parse_cors_origins("") == []
+    assert parse_cors_origins("https://app.example.com/, extra.test:4443") == [
+        "https://app.example.com",
+        "http://extra.test:4443",
+        "https://extra.test:4443",
+    ]
+
+
+def test_cors_origins_from_settings():
+    with patch.object(
+        settings,
+        "CORS_ORIGINS",
+        "https://app.example.com, extra.test:4443",
+    ):
+        middleware = _middleware()
+
+    assert middleware.is_allowed_origin("https://app.example.com") is True
+    assert middleware.is_allowed_origin("http://extra.test:4443") is True
+    assert middleware.is_allowed_origin("https://evil.example") is False
+
+
+def test_default_origins_include_hostname():
+    origins = build_cors_origins()
+    assert f"http://{settings.HOSTNAME}:{settings.FRONTEND_PORT}" in origins
+    assert f"https://{settings.HOSTNAME}:{settings.BACKEND_PORT}" in origins
+
+
+def test_debug_mode_adds_localhost_aliases():
+    with (
+        patch.object(settings, "DEBUG_MODE", True),
+        patch.object(settings, "HOSTNAME", "app.example.com"),
+        patch.object(settings, "CORS_ORIGINS", ""),
+    ):
+        origins = build_cors_origins()
+
+    assert f"http://localhost:{settings.FRONTEND_PORT}" in origins
+    assert f"http://127.0.0.1:{settings.BACKEND_PORT}" in origins
+
+
+def test_production_mode_skips_localhost_aliases():
+    with (
+        patch.object(settings, "DEBUG_MODE", False),
+        patch.object(settings, "HOSTNAME", "app.example.com"),
+        patch.object(settings, "CORS_ORIGINS", ""),
+    ):
+        middleware = _middleware()
+
+    assert middleware.is_allowed_origin(f"https://app.example.com:{settings.FRONTEND_PORT}") is True
+    assert middleware.is_allowed_origin(f"http://localhost:{settings.FRONTEND_PORT}") is False
+    assert middleware.is_allowed_origin(f"http://127.0.0.1:{settings.FRONTEND_PORT}") is False

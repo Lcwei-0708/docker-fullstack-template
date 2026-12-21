@@ -66,6 +66,7 @@ class Settings(BaseSettings):
     HOSTNAME: str
     BACKEND_PORT: str
     FRONTEND_PORT: str
+    CORS_ORIGINS: str = ""
 
     # JWT settings
     SECRET_KEY: str
